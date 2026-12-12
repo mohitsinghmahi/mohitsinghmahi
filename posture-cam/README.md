@@ -3,8 +3,11 @@
 A webcam filter for macOS that straightens a tilted head in video calls.
 
 It reads your MacBook camera, works out how tilted the line between your eyes
-is, rotates the picture so your head looks level, and sends the result to a
-virtual camera. Zoom, Google Meet, Teams, Slack and FaceTime can all pick that
+is, and rotates **only your head** (around the base of your neck) so it looks
+upright. Your shoulders and most of the background stay exactly where they
+are. The result goes to a virtual camera.
+
+![before and after](docs/before-after.png) Zoom, Google Meet, Teams, Slack and FaceTime can all pick that
 camera like any other.
 
 Everything runs on your Mac. No video leaves your computer except through your
@@ -23,8 +26,8 @@ meeting app, as usual.
    ```bash
    # Install Homebrew first if you don't have it: https://brew.sh
    brew install python
-   git clone https://github.com/mohitsinghmahi/mohitsinghmahi.git
-   cd mohitsinghmahi/posture-cam
+   # Unzip posture-cam.zip (e.g. into your home folder), then:
+   cd ~/posture-cam
    python3 -m venv .venv
    source .venv/bin/activate
    pip install -r requirements.txt
@@ -53,7 +56,7 @@ looks slightly over- or under-corrected, use **+** and **-** to nudge it in
 ## Before each meeting
 
 ```bash
-cd mohitsinghmahi/posture-cam && source .venv/bin/activate && python posture_cam.py
+cd ~/posture-cam && source .venv/bin/activate && python posture_cam.py
 ```
 
 Then in your meeting app, choose **OBS Virtual Camera** as the camera:
@@ -72,6 +75,8 @@ you're done. Restart the meeting app if the camera doesn't appear in the list.
 | `c` | Calibrate: lock the correction to your current tilt and save it |
 | `a` | Switch between LOCKED (fixed angle) and AUTO (follows your head) |
 | `+` / `-` | Adjust the correction by 0.5° |
+| `s` | Switch style: HEAD only (default) or whole FRAME |
+| `d` | Tint the area being reshaped green, to help with tuning |
 | `0` | Turn correction off and on |
 | `m` | Mirror the preview. The meeting feed is never mirrored. |
 | `h` | Hide or show the on-screen info |
@@ -89,14 +94,17 @@ you're done. Restart the meeting app if the camera doesn't appear in the list.
 
 ## Tips for the most natural look
 
-- **Turn on background blur in Zoom/Meet/Teams.** The filter rotates the whole
-  picture, so a door frame or bookshelf behind you will look slightly tilted.
-  Blur hides that completely, and it works on top of the virtual camera.
-- A plain wall behind you works just as well as blur.
-- `--zoom-fill` controls the corners exposed by the rotation. `1` zooms in just
-  enough to hide them, `0` doesn't zoom and fills them with mirrored edge pixels,
-  and the default `0.6` is in between. With blur on, `0` keeps the most of you
-  in frame.
+- **Turn on background blur in Zoom/Meet/Teams.** To straighten your head
+  without moving your shoulders, the filter gently bends the patch of
+  background right around your head. On a plain wall you won't notice it. With
+  lines behind you (shelves, door frames) blur hides it completely, and blur
+  works on top of the virtual camera.
+- Press **d** to see the reshaped area. If your shoulders or collar still move,
+  run with `--neck 1.2` (moves the pivot lower). If too much background bends,
+  try `--region 0.8`. If you see a wobble at the edge of your hair, try
+  `--region 1.2`.
+- Press **s** for the whole-frame style: everything rotates, including your
+  shoulders. It's included for comparison.
 
 ## Options
 
@@ -107,7 +115,10 @@ python posture_cam.py --help
   --auto            start in AUTO mode
   --strength 0-1    AUTO: how much of the tilt to correct
   --smooth SEC      AUTO: smoothing time
-  --zoom-fill 0-1   how much to zoom to hide rotated corners
+  --style head|frame  rotate only the head (default) or the whole picture
+  --region N        head style: size of the blended area (default 1.0)
+  --neck N          head style: how low the pivot sits (default 1.0)
+  --zoom-fill 0-1   frame style: how much to zoom to hide rotated corners
   --width/--height  output size (default 1280x720)
   --no-preview      run without the preview window
 ```
@@ -129,5 +140,8 @@ python posture_cam.py --help
   from [opencv_zoo](https://github.com/opencv/opencv_zoo)). It's small and fast,
   and runs on every other frame to save battery.
 - The tilt is the angle of the line between your eyes.
-- The frame is rotated by that angle with a small zoom, then sent to the
-  virtual camera through [pyvirtualcam](https://github.com/letmaik/pyvirtualcam).
+- A smooth warp map rotates everything above your neck by that angle around
+  the base of the neck. The amount fades to zero towards the shoulders and into
+  the background, so there's no visible seam. It takes about 3 ms per frame.
+- The result goes to the virtual camera through
+  [pyvirtualcam](https://github.com/letmaik/pyvirtualcam).
