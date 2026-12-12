@@ -33,7 +33,11 @@ meeting app, as usual.
    ```bash
    # Install Homebrew first if you don't have it: https://brew.sh
    brew install python
-   # Unzip posture-cam.zip (e.g. into your home folder), then:
+   # Download the code:
+   git clone -b claude/webcam-posture-filter-70bw13 \
+       https://github.com/mohitsinghmahi/mohitsinghmahi.git ~/posture-cam-repo
+   ln -s ~/posture-cam-repo/posture-cam ~/posture-cam
+   # (or unzip posture-cam.zip into your home folder instead)
    cd ~/posture-cam
    python3 -m venv .venv
    source .venv/bin/activate
